@@ -1,0 +1,100 @@
+<!-- Historique des cartographies applicatives - à coller dans une macro HTML Confluence -->
+<style>
+.cx{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:#172b4d;max-width:1100px}
+.cx *{box-sizing:border-box}
+.cx-bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.cx-bar input,.cx-bar select{padding:9px 12px;border:1px solid #dfe1e6;border-radius:8px;font-size:14px;background:#fff}
+.cx-bar input{flex:1;min-width:220px}
+.cx-count{color:#6b778c;font-size:13px}
+.cx table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dfe1e6;border-radius:10px;overflow:hidden;font-size:14px}
+.cx th{background:#f4f5f7;text-align:left;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b778c}
+.cx td{padding:12px 14px;border-top:1px solid #ebecf0;vertical-align:top}
+.cx tr:hover td{background:#fafbfc}
+.cx-name{font-weight:600}
+.cx-code{display:inline-block;margin:4px 4px 0 0;padding:1px 7px;border-radius:4px;background:#deebff;color:#0747a6;font-size:11px;font-weight:600}
+.cx-date{color:#6b778c;font-size:12px}
+.cx-tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.cx-tag.validée{background:#e3fcef;color:#006644}
+.cx-tag.brouillon{background:#fffae6;color:#974f0c}
+.cx-tag.obsolète{background:#ebecf0;color:#5e6c84;text-decoration:line-through}
+.cx-tag.décommissionné{background:#ffebe6;color:#bf2600}
+.cx-btn{border:1px solid #dfe1e6;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;text-decoration:none;color:#172b4d;display:inline-block}
+.cx-btn:hover{background:#f4f5f7;border-color:#0052cc;color:#0052cc}
+.cx-act{white-space:nowrap}
+.cx-empty{text-align:center;padding:30px;color:#6b778c}
+.cx-modal{display:none;position:fixed;inset:0;background:rgba(9,30,66,.75);z-index:9999;flex-direction:column}
+.cx-modal.on{display:flex}
+.cx-tools{display:flex;gap:8px;align-items:center;padding:12px 16px;color:#fff}
+.cx-tools b{flex:1}
+.cx-view{flex:1;overflow:auto;text-align:center;padding:10px}
+.cx-view img{background:#fff;border-radius:8px;transition:width .15s}
+</style>
+
+<div class="cx" id="cx">
+  <div class="cx-bar">
+    <input id="cx-q" placeholder="🔍 Rechercher par code appli CIA, nom ou commentaire…">
+    <select id="cx-s"><option value="">Tous les statuts</option><option>validée</option><option>brouillon</option><option>obsolète</option><option>décommissionné</option></select>
+    <span class="cx-count" id="cx-n"></span>
+  </div>
+  <table>
+    <thead><tr><th>Document</th><th>Version / date</th><th>Statut</th><th>Commentaire</th><th>Actions</th></tr></thead>
+    <tbody id="cx-b"></tbody>
+  </table>
+</div>
+
+<div class="cx-modal" id="cx-m">
+  <div class="cx-tools">
+    <b id="cx-t"></b>
+    <button class="cx-btn" id="cx-zo">−</button><span id="cx-z">100%</span><button class="cx-btn" id="cx-zi">+</button>
+    <button class="cx-btn" id="cx-zr">Ajuster</button>
+    <button class="cx-btn" id="cx-x">✕ Fermer</button>
+  </div>
+  <div class="cx-view"><img id="cx-i" alt=""></div>
+</div>
+
+<script>
+(function(){
+  // ====== À MODIFIER : vos données ======
+  // img : URL de la pièce jointe Confluence (ex: /download/attachments/123456/carto_v3.png)
+  var svg=function(t,c){return 'data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700"><rect width="100%" height="100%" fill="'+c+'"/><text x="50%" y="50%" font-size="44" text-anchor="middle" fill="#0747a6">'+t+'</text></svg>')};
+  var DATA=[
+    {nom:"Cartographie SI Paiements",codes:["CIA1234","CIA5678"],version:"v3.0",date:"2026-11-15",statut:"validée",commentaire:"Ajout du flux vers l’application CIA9012 – projet X.",img:svg("Carto Paiements v3.0","#deebff")},
+    {nom:"Cartographie SI Paiements",codes:["CIA1234","CIA5678"],version:"v2.1",date:"2026-08-02",statut:"obsolète",commentaire:"Mise à jour cadre projet Y.",img:svg("Carto Paiements v2.1","#eae6ff")},
+    {nom:"Cartographie SI Clients",codes:["CIA2222"],version:"v1.4",date:"2026-10-20",statut:"brouillon",commentaire:"Décommissionnement de CIA3333 en cours d’intégration.",img:svg("Carto Clients v1.4","#fffae6")},
+    {nom:"Cartographie SI Risques",codes:["CIA4444","CIA3333"],version:"v5.0",date:"2026-05-10",statut:"décommissionné",commentaire:"CIA3333 décommissionnée – flux supprimés.",img:svg("Carto Risques v5.0","#ffebe6")}
+  ];
+  // =======================================
+
+  var $=function(i){return document.getElementById(i)},zoom=1,cur=null;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function fdate(d){return new Date(d).toLocaleDateString("fr-FR")}
+
+  function render(){
+    var q=$("cx-q").value.trim().toLowerCase(),s=$("cx-s").value;
+    var rows=DATA.map(function(d,i){d._i=i;return d}).filter(function(d){
+      var hay=(d.nom+" "+d.codes.join(" ")+" "+d.commentaire+" "+d.version).toLowerCase();
+      return (!q||hay.indexOf(q)>-1)&&(!s||d.statut===s);
+    }).sort(function(a,b){return a.nom.localeCompare(b.nom)||b.date.localeCompare(a.date)});
+    $("cx-n").textContent=rows.length+" résultat"+(rows.length>1?"s":"");
+    $("cx-b").innerHTML=rows.length?rows.map(function(d){
+      return '<tr><td><div class="cx-name">'+esc(d.nom)+'</div>'+d.codes.map(function(c){return '<span class="cx-code">'+esc(c)+'</span>'}).join("")+'</td>'
+      +'<td><b>'+esc(d.version)+'</b><div class="cx-date">'+fdate(d.date)+'</div></td>'
+      +'<td><span class="cx-tag '+d.statut+'">'+esc(d.statut)+'</span></td>'
+      +'<td>'+esc(d.commentaire)+'</td>'
+      +'<td class="cx-act"><button class="cx-btn" data-z="'+d._i+'">🔎 Zoom</button> <a class="cx-btn" download="'+esc(d.nom+"_"+d.version)+'.png" href="'+esc(d.img)+'">⬇ PNG</a></td></tr>';
+    }).join(""):'<tr><td colspan="5" class="cx-empty">Aucune cartographie trouvée.</td></tr>';
+  }
+
+  function setZ(z){zoom=Math.max(.2,Math.min(4,z));$("cx-i").style.width=(zoom*100)+"%";$("cx-z").textContent=Math.round(zoom*100)+"%"}
+  function open(i){cur=DATA[i];$("cx-t").textContent=cur.nom+" – "+cur.version;$("cx-i").src=cur.img;setZ(1);$("cx-m").classList.add("on")}
+  function close(){$("cx-m").classList.remove("on")}
+
+  $("cx-q").oninput=render;$("cx-s").onchange=render;
+  $("cx-b").onclick=function(e){var b=e.target.closest("[data-z]");if(b)open(+b.getAttribute("data-z"))};
+  $("cx-zi").onclick=function(){setZ(zoom+.25)};$("cx-zo").onclick=function(){setZ(zoom-.25)};
+  $("cx-zr").onclick=function(){setZ(1)};$("cx-x").onclick=close;
+  $("cx-m").onwheel=function(e){if(e.ctrlKey||e.metaKey){e.preventDefault();setZ(zoom+(e.deltaY<0?.15:-.15))}};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
+  render();
+})();
+</script>
