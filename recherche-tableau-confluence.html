@@ -1,0 +1,46 @@
+<div style="font-family:-apple-system,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;gap:12px;margin:6px 0">
+  <input id="cxs" type="search" placeholder="🔍 Rechercher par nom d’appli ou code CIA…"
+    style="flex:1;max-width:460px;padding:10px 14px;border:1px solid #dfe1e6;border-radius:8px;font-size:14px;outline:none">
+  <span id="cxn" style="color:#6b778c;font-size:13px"></span>
+</div>
+
+<script>
+(function(){
+  /* ===== CONFIG ===== */
+  var COLS  = [0, 3];  // colonnes recherchées : 1re (nom appli) et 4e (code CIA)
+  var TABLE = 0;       // quel tableau de la page : 0 = le premier, 1 = le deuxième…
+  /* ================== */
+
+  var doc = document;
+  try {
+    if (window.parent.document.querySelector(".wiki-content")) doc = window.parent.document;
+  } catch (e) {}
+
+  var input = document.getElementById("cxs");
+  var count = document.getElementById("cxn");
+
+  function norm(s){ return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+
+  function filter(){
+    var tables = doc.querySelectorAll("table.confluenceTable");
+    var t = tables[TABLE];
+    if (!t) { count.textContent = "Tableau introuvable (macro isolée ou mauvais index)."; return; }
+    var q = norm(input.value.trim()), shown = 0, total = 0;
+    for (var i = 0; i !== t.rows.length; i++) {
+      var row = t.rows[i];
+      if (row.cells[0].tagName === "TH") continue;
+      total++;
+      var txt = "";
+      for (var k = 0; k !== COLS.length; k++) {
+        if (row.cells[COLS[k]]) txt += " " + row.cells[COLS[k]].textContent;
+      }
+      var ok = norm(txt).indexOf(q) !== -1;
+      row.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    }
+    count.textContent = q === "" ? "" : shown + " / " + total + " ligne" + (shown !== 1 ? "s" : "");
+  }
+
+  input.addEventListener("input", filter);
+})();
+</script>
