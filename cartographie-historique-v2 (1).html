@@ -1,0 +1,318 @@
+<style>
+.cx{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;color:#172b4d;max-width:1100px}
+.cx *{box-sizing:border-box}
+.cx-bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.cx input,.cx select,.cx textarea{padding:9px 12px;border:1px solid #dfe1e6;border-radius:8px;font-size:14px;background:#fff;font-family:inherit;width:100%}
+.cx-bar input{flex:1;min-width:220px;width:auto}
+.cx-bar select{width:auto}
+.cx-count{color:#6b778c;font-size:13px}
+.cx table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dfe1e6;border-radius:10px;overflow:hidden;font-size:14px}
+.cx th{background:#f4f5f7;text-align:left;padding:10px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b778c}
+.cx td{padding:12px 14px;border-top:1px solid #ebecf0;vertical-align:top}
+.cx tr:hover td{background:#fafbfc}
+.cx-name{font-weight:600}
+.cx-code{display:inline-block;margin:4px 4px 0 0;padding:1px 7px;border-radius:4px;background:#deebff;color:#0747a6;font-size:11px;font-weight:600}
+.cx-date{color:#6b778c;font-size:12px}
+.cx-tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap}
+.cx-tag.validee{background:#e3fcef;color:#006644}
+.cx-tag.brouillon{background:#fffae6;color:#974f0c}
+.cx-tag.obsolete{background:#ebecf0;color:#5e6c84;text-decoration:line-through}
+.cx-tag.decommissionne{background:#ffebe6;color:#bf2600}
+.cx-btn{border:1px solid #dfe1e6;background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;text-decoration:none;color:#172b4d;display:inline-block;font-family:inherit}
+.cx-btn:hover{background:#f4f5f7;border-color:#0052cc;color:#0052cc}
+.cx-btn.pri{background:#0052cc;color:#fff;border-color:#0052cc}
+.cx-btn.pri:hover{background:#0747a6;color:#fff}
+.cx-btn.del{color:#bf2600}
+.cx-act{white-space:nowrap}
+.cx-empty{text-align:center;padding:30px;color:#6b778c}
+.cx-msg{display:none;margin-bottom:12px;padding:10px 14px;border-radius:8px;background:#ffebe6;color:#bf2600;font-size:13px}
+.cx-msg.ok{background:#e3fcef;color:#006644}
+.cx-msg textarea{margin-top:8px;height:90px;font-family:monospace;font-size:12px}
+.cx-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(9,30,66,.75);z-index:9999;flex-direction:column}
+.cx-modal.on{display:flex}
+.cx-tools{display:flex;gap:8px;align-items:center;padding:12px 16px;color:#fff}
+.cx-tools b{flex:1}
+.cx-view{flex:1;overflow:auto;text-align:center;padding:10px}
+.cx-view img{background:#fff;border-radius:8px}
+.cx-form{margin:auto;background:#fff;border-radius:12px;padding:22px;width:480px;max-width:94vw;max-height:92vh;overflow:auto;color:#172b4d}
+.cx-form h3{margin:0 0 14px}
+.cx-form label{display:block;font-size:12px;font-weight:600;color:#6b778c;margin:10px 0 4px}
+.cx-form .row{display:flex;gap:10px}
+.cx-form .foot{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+</style>
+
+<div class="cx" id="cx">
+  <div class="cx-bar">
+    <input id="cx-q" placeholder="Rechercher par code appli CIA, nom ou commentaire">
+    <select id="cx-s"><option value="">Tous les statuts</option><option>validée</option><option>brouillon</option><option>obsolète</option><option>décommissionné</option></select>
+    <button class="cx-btn pri" id="cx-add">＋ Ajouter une version</button>
+    <span class="cx-count" id="cx-n"></span>
+  </div>
+  <div class="cx-msg" id="cx-msg"></div>
+  <table>
+    <thead><tr><th>Document</th><th>Version / date</th><th>Statut</th><th>Commentaire</th><th>Actions</th></tr></thead>
+    <tbody id="cx-b"></tbody>
+  </table>
+</div>
+
+<!-- Visionneuse zoom -->
+<div class="cx cx-modal" id="cx-m">
+  <div class="cx-tools">
+    <b id="cx-t"></b>
+    <button class="cx-btn" id="cx-zo">−</button><span id="cx-z">100%</span><button class="cx-btn" id="cx-zi">+</button>
+    <button class="cx-btn" id="cx-zr">Ajuster</button>
+    <button class="cx-btn" id="cx-x">✕ Fermer</button>
+  </div>
+  <div class="cx-view"><img id="cx-i" alt=""></div>
+</div>
+
+<!-- Formulaire -->
+<div class="cx cx-modal" id="cx-f">
+  <div class="cx-form">
+    <h3 id="cx-ft">Ajouter une version</h3>
+    <label>Nom du document</label><input id="f-nom">
+    <label>Codes appli CIA (séparés par une virgule)</label><input id="f-codes" placeholder="CIA1234, CIA5678">
+    <div class="row">
+      <div style="flex:1"><label>Version</label><input id="f-ver" placeholder="v3.0"></div>
+      <div style="flex:1"><label>Date</label><input id="f-date" type="date"></div>
+    </div>
+    <label>Statut</label>
+    <select id="f-st"><option>brouillon</option><option>validée</option><option>obsolète</option><option>décommissionné</option></select>
+    <label>Commentaire (modification, ajout de flux, décommissionnement, projet X / Y…)</label><textarea id="f-com" rows="3"></textarea>
+    <label>Image PNG (sera jointe à la page)</label><input id="f-file" type="file" accept="image/png">
+    <label>ou URL de l’image</label><input id="f-url" placeholder="/download/attachments/123456/carto.png">
+    <div class="foot">
+      <button class="cx-btn del" id="f-del" style="margin-right:auto">Supprimer</button>
+      <button class="cx-btn" id="f-cancel">Annuler</button>
+      <button class="cx-btn pri" id="f-save">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* ===== CONFIG ===== */
+  var CONF = {
+    pageId: "",                    // laisser vide = détection automatique
+    file: "cartographies.json",    // nom de la pièce jointe qui sert de base de données
+    demo: false                    // true = données d'exemple si le JSON est introuvable
+  };
+  /* ================== */
+
+  var DATA = [], editId = null, zoom = 1;
+  function $(i){ return document.getElementById(i); }
+  function meta(n){ var m = document.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute("content") : ""; }
+  var ctx = meta("confluence-context-path") || "";
+  function pid(){
+    if (CONF.pageId) return CONF.pageId;
+    var p = meta("ajs-page-id");
+    if (p) return p;
+    try { return window.parent.document.querySelector('meta[name="ajs-page-id"]').getAttribute("content"); } catch (e) { return ""; }
+  }
+  function el(tag, cls, txt){
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  }
+  function slug(s){ return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function fdate(d){ return d ? new Date(d).toLocaleDateString("fr-FR") : ""; }
+
+  /* ---------- messages ---------- */
+  function msg(text, ok, json){
+    var m = $("cx-msg");
+    m.className = "cx-msg" + (ok ? " ok" : "");
+    m.textContent = text;
+    if (json) {
+      var t = el("textarea"); t.readOnly = true; t.value = json;
+      m.appendChild(t);
+    }
+    m.style.display = text ? "block" : "none";
+    if (ok) setTimeout(function(){ m.style.display = "none"; }, 3000);
+  }
+
+  /* ---------- stockage : pièce jointe JSON de la page ---------- */
+  function api(path, opts){
+    opts = opts || {};
+    opts.credentials = "same-origin";
+    return fetch(ctx + path, opts).then(function(r){
+      if (r.ok !== true) throw new Error("HTTP " + r.status);
+      return r;
+    });
+  }
+  function findAtt(name){
+    return api("/rest/api/content/" + pid() + "/child/attachment?filename=" + encodeURIComponent(name))
+      .then(function(r){ return r.json(); })
+      .then(function(j){ return j.results.length !== 0 ? j.results[0].id : null; });
+  }
+  function upload(name, blob){
+    return findAtt(name).then(function(id){
+      var fd = new FormData();
+      fd.append("file", blob, name);
+      fd.append("minorEdit", "true");
+      var url = "/rest/api/content/" + pid() + "/child/attachment" + (id ? "/" + id + "/data" : "");
+      return api(url, { method: "POST", body: fd, headers: { "X-Atlassian-Token": "no-check" } });
+    });
+  }
+  function load(){
+    if (!pid()) {
+      if (CONF.demo) { DATA = demo(); return Promise.resolve(); }
+      msg("ID de page introuvable : renseignez CONF.pageId dans le script.");
+      return Promise.resolve();
+    }
+    return findAtt(CONF.file).then(function(id){
+      if (id === null) { DATA = []; return; }
+      return api("/download/attachments/" + pid() + "/" + encodeURIComponent(CONF.file) + "?ts=" + Date.now())
+        .then(function(r){ return r.json(); })
+        .then(function(j){ DATA = j; });
+    }).catch(function(e){
+      if (CONF.demo) { DATA = demo(); msg("Mode démo (" + e.message + ")."); }
+      else msg("Lecture impossible de " + CONF.file + " (" + e.message + ").");
+    });
+  }
+  function persist(){
+    var json = JSON.stringify(DATA, null, 1);
+    return upload(CONF.file, new Blob([json], { type: "application/json" })).catch(function(e){
+      msg("Enregistrement impossible (" + e.message + "). Copiez ce JSON dans la pièce jointe " + CONF.file + " manuellement :", false, json);
+      throw e;
+    });
+  }
+  function demo(){
+    return [
+      { id: "1", nom: "Cartographie SI Paiements", codes: ["CIA1234", "CIA5678"], version: "v3.0", date: "2026-11-15", statut: "validée", commentaire: "Ajout du flux vers CIA9012 (projet X).", img: "" },
+      { id: "2", nom: "Cartographie SI Paiements", codes: ["CIA1234"], version: "v2.1", date: "2026-08-02", statut: "obsolète", commentaire: "Mise à jour cadre projet Y.", img: "" },
+      { id: "3", nom: "Cartographie SI Clients", codes: ["CIA2222"], version: "v1.4", date: "2026-10-20", statut: "brouillon", commentaire: "Décommissionnement de CIA3333 en cours.", img: "" }
+    ];
+  }
+
+  /* ---------- affichage ---------- */
+  function render(){
+    var q = slug($("cx-q").value.trim()), s = $("cx-s").value;
+    var rows = DATA.filter(function(d){
+      if (s !== "" && d.statut !== s) return false;
+      if (q === "") return true;
+      var hay = slug([d.nom, d.codes.join(" "), d.commentaire, d.version].join(" "));
+      return hay.indexOf(q) !== -1;
+    }).sort(function(a, b){
+      return a.nom.localeCompare(b.nom) || b.date.localeCompare(a.date);
+    });
+    $("cx-n").textContent = rows.length + " résultat" + (rows.length !== 1 ? "s" : "");
+    var tb = $("cx-b");
+    tb.innerHTML = "";
+    if (rows.length === 0) {
+      var tr0 = el("tr"), c0 = el("td", "cx-empty", "Aucune cartographie trouvée.");
+      c0.colSpan = 5; tr0.appendChild(c0); tb.appendChild(tr0);
+      return;
+    }
+    rows.forEach(function(d){
+      var tr = el("tr"), td;
+      td = el("td"); td.appendChild(el("div", "cx-name", d.nom));
+      d.codes.forEach(function(c){ td.appendChild(el("span", "cx-code", c)); });
+      tr.appendChild(td);
+
+      td = el("td"); td.appendChild(el("b", "", d.version)); td.appendChild(el("div", "cx-date", fdate(d.date)));
+      tr.appendChild(td);
+
+      td = el("td"); td.appendChild(el("span", "cx-tag " + slug(d.statut), d.statut)); tr.appendChild(td);
+      tr.appendChild(el("td", "", d.commentaire));
+
+      td = el("td", "cx-act");
+      if (d.img) {
+        var z = el("button", "cx-btn", "🔎 Zoom"); z.onclick = function(){ openZoom(d); };
+        var a = el("a", "cx-btn", "⬇ PNG"); a.href = d.img; a.download = d.nom + "_" + d.version + ".png";
+        td.appendChild(z); td.appendChild(document.createTextNode(" ")); td.appendChild(a); td.appendChild(document.createTextNode(" "));
+      }
+      var ed = el("button", "cx-btn", "✏️"); ed.title = "Modifier"; ed.onclick = function(){ openForm(d); };
+      td.appendChild(ed);
+      tr.appendChild(td);
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ---------- zoom ---------- */
+  function setZ(z){
+    zoom = Math.max(0.2, Math.min(4, z));
+    var i = $("cx-i");
+    i.style.width = (zoom * 100) + "%";
+    $("cx-z").textContent = Math.round(zoom * 100) + "%";
+  }
+  function openZoom(d){ $("cx-t").textContent = d.nom + " – " + d.version; $("cx-i").src = d.img; setZ(1); $("cx-m").classList.add("on"); }
+  function closeAll(){ $("cx-m").classList.remove("on"); $("cx-f").classList.remove("on"); }
+
+  /* ---------- formulaire ---------- */
+  function openForm(d){
+    editId = d ? d.id : null;
+    $("cx-ft").textContent = d ? "Modifier la version" : "Ajouter une version";
+    $("f-nom").value = d ? d.nom : "";
+    $("f-codes").value = d ? d.codes.join(", ") : "";
+    $("f-ver").value = d ? d.version : "";
+    $("f-date").value = d ? d.date : new Date().toISOString().slice(0, 10);
+    $("f-st").value = d ? d.statut : "brouillon";
+    $("f-com").value = d ? d.commentaire : "";
+    $("f-url").value = d ? d.img : "";
+    $("f-file").value = "";
+    $("f-del").style.display = d ? "inline-block" : "none";
+    $("cx-f").classList.add("on");
+  }
+  function saveForm(){
+    var nom = $("f-nom").value.trim(), ver = $("f-ver").value.trim();
+    if (nom === "" || ver === "") { alert("Nom et version obligatoires."); return; }
+    var file = $("f-file").files[0];
+    var entry = {
+      id: editId || ("m" + Date.now()),
+      nom: nom,
+      codes: $("f-codes").value.split(/[,; ]+/).map(function(c){ return c.trim().toUpperCase(); }).filter(function(c){ return c !== ""; }),
+      version: ver,
+      date: $("f-date").value,
+      statut: $("f-st").value,
+      commentaire: $("f-com").value.trim(),
+      img: $("f-url").value.trim()
+    };
+    var btn = $("f-save"); btn.disabled = true; btn.textContent = "Enregistrement…";
+    var step = Promise.resolve();
+    if (file) {
+      step = upload(file.name, file).then(function(){
+        entry.img = ctx + "/download/attachments/" + pid() + "/" + encodeURIComponent(file.name);
+      });
+    }
+    step.then(load).then(function(){
+      var idx = -1;
+      DATA.forEach(function(d, i){ if (d.id === entry.id) idx = i; });
+      if (idx !== -1) DATA[idx] = entry; else DATA.push(entry);
+      return persist();
+    }).then(function(){
+      closeAll(); render(); msg("Enregistré ✔", true);
+    }).catch(function(e){
+      if (!$("cx-msg").textContent) msg("Erreur : " + e.message);
+      closeAll(); render();
+    }).then(function(){ btn.disabled = false; btn.textContent = "Enregistrer"; });
+  }
+  function delEntry(){
+    if (!confirm("Supprimer cette ligne de l’historique ?")) return;
+    var id = editId;
+    load().then(function(){
+      DATA = DATA.filter(function(d){ return d.id !== id; });
+      return persist();
+    }).then(function(){ closeAll(); render(); msg("Supprimé ✔", true); })
+      .catch(function(){ closeAll(); render(); });
+  }
+
+  /* ---------- événements ---------- */
+  $("cx-q").oninput = render;
+  $("cx-s").onchange = render;
+  $("cx-add").onclick = function(){ openForm(null); };
+  $("f-save").onclick = saveForm;
+  $("f-del").onclick = delEntry;
+  $("f-cancel").onclick = closeAll;
+  $("cx-zi").onclick = function(){ setZ(zoom + 0.25); };
+  $("cx-zo").onclick = function(){ setZ(zoom - 0.25); };
+  $("cx-zr").onclick = function(){ setZ(1); };
+  $("cx-x").onclick = closeAll;
+  $("cx-m").onwheel = function(e){
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZ(zoom - Math.sign(e.deltaY) * 0.15); }
+  };
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeAll(); });
+
+  load().then(render);
+})();
+</script>
