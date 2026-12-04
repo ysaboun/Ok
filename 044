@@ -1,0 +1,30 @@
+**Pourquoi les lignes ne s’affichaient pas**
+
+Je n’ai pas pu le reproduire, donc je n’ai pas de certitude. La cause la plus probable est que Confluence a altéré le script au collage : les caractères `<`, `>` et `&` dans du JavaScript sont parfois transformés en entités HTML. Mon premier code en contenait beaucoup, par exemple pour construire le tableau. La v2 ne les utilise plus dans le script : elle construit le tableau via le DOM, sans fonctions fléchées ni `&&`. Si ça ne s’affiche toujours pas, ouvrez la console du navigateur (F12) et envoyez-moi l’erreur, ce sera rapide à corriger.
+
+**DB ou JSON dans Confluence ?**
+
+Un JSON stocké en pièce jointe de la page suffit pour ce besoin (quelques centaines de lignes, peu d’éditeurs simultanés). C’est ce que fait la v2 :
+
+- Au chargement, l’appli lit la pièce jointe `cartographies.json` de la page.
+- Le bouton **Ajouter une version** ouvre un formulaire. Il envoie le PNG en pièce jointe, met à jour le JSON via l’API REST de Confluence, puis rafraîchit le tableau.
+- Les boutons ✏️ et Supprimer permettent de corriger une ligne.
+- Si l’écriture échoue, le JSON à copier à la main s’affiche, donc rien n’est perdu.
+
+Les droits sont ceux de la personne connectée : il faut pouvoir modifier la page pour ajouter ou modifier une ligne. La lecture reste ouverte à tous ceux qui voient la page.
+
+**Limites à connaître**
+
+- **Server / Data Center** : ça fonctionne, car la macro HTML tourne dans la page avec la session de l’utilisateur.
+- **Confluence Cloud** : la macro HTML passe par une application Marketplace qui isole le code dans une iframe, donc l’écriture par l’API risque d’être bloquée. Il faudrait alors une app Forge ou une petite API externe.
+- **Écritures simultanées** : la dernière écriture gagne. L’appli relit le JSON juste avant d’enregistrer, ce qui limite le risque.
+- **Une vraie base de données** devient utile si vous avez beaucoup d’éditeurs, besoin d’un historique d’audit, de validations ou d’un accès depuis d’autres outils.
+
+**Mise en place**
+1. Collez `cartographie-historique-v2.html` dans la macro HTML.
+2. Enregistrez la page, puis ouvrez-la et cliquez sur **Ajouter une version** : le fichier `cartographies.json` est créé tout seul à la première sauvegarde.
+3. Si l’ID de page n’est pas détecté, renseignez `CONF.pageId` en haut du script (visible dans *Informations sur la page*).
+
+Pour afficher des lignes d’exemple en attendant, passez `CONF.demo` à `true`.
+
+Vous êtes sur Confluence Cloud ou Server / Data Center ? Selon la réponse, j’adapte le stockage.
