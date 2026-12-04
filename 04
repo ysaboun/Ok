@@ -1,0 +1,22 @@
+Voici `cartographie-historique.html`, un fichier unique, sans dépendance externe. Il contient :
+
+- **Tableau** : document (avec ses codes CIA en badges), version et date, statut, commentaire (ajout ou décommissionnement de flux, cadre projet X ou Y, etc.) et actions.
+- **Tag de statut coloré** : validée en vert, brouillon en jaune, obsolète en gris barré, décommissionné en rouge.
+- **Recherche** par code CIA, nom, version ou commentaire, avec un filtre par statut.
+- **Zoom** : une fenêtre plein écran avec les boutons + et −, Ajuster, Ctrl + molette, et Échap pour fermer.
+- **Téléchargement PNG** en un clic.
+
+**Intégration dans Confluence**
+1. Sur la page, insérez la macro **HTML** (`/html`), sans doute à activer par un administrateur sous *Administration > Macros* (Server / Data Center). Selon votre version, elle peut s'appeler « HTML Include » ou venir de Marketplace.
+2. Collez tout le contenu du fichier.
+3. Joignez vos PNG à la page et reportez leur chemin dans `img`, par exemple `/download/attachments/123456/carto_v3.png`.
+
+**Pour ajouter une version**, il suffit d'ajouter une ligne dans le tableau `DATA`, en haut du script :
+```js
+{nom:"Cartographie SI X", codes:["CIA1234"], version:"v4.0", date:"2026-12-01",
+ statut:"validée", commentaire:"Ajout flux projet Z", img:"/download/attachments/..."}
+```
+
+Les 4 lignes actuelles sont des exemples avec des images fictives, à remplacer.
+
+Selon votre configuration Confluence, le bouton PNG peut ouvrir l'image au lieu de la télécharger. Cela arrive lorsque la pièce jointe est servie depuis un autre domaine, car l'attribut `download` y est ignoré. Dans ce cas, on peut basculer sur une méthode par `fetch` + `blob`. Dites-moi si vous le constatez.
